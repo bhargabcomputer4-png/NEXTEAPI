@@ -1,0 +1,46 @@
+
+const express = require("express");
+const bcrypt = require("bcryptjs");
+const { v4: uuidv4 } = require("uuid");
+const db = require("../config/database");
+
+const router = express.Router();
+
+router.post("/register", async (req,res)=>{
+
+    const {name,email,password} = req.body;
+
+    if(!name || !email || !password){
+        return res.status(400).json({
+            message:"Name, email and password required"
+        });
+    }
+
+    const hash = await bcrypt.hash(password,10);
+    const apiKey = uuidv4();
+
+    const sql = `
+    INSERT INTO users
+    (name,email,password,api_key)
+    VALUES (?,?,?,?)
+    `;
+
+    db.query(sql,[name,email,hash,apiKey],(err)=>{
+
+        if(err){
+            return res.status(500).json({
+                message:"Email already exists"
+            });
+        }
+
+        res.json({
+            success:true,
+            message:"NEXIVORA account created",
+            api_key:apiKey
+        });
+
+    });
+
+});
+
+module.exports = router;
